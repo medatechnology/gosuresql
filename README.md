@@ -286,7 +286,7 @@ Notes:
   bounding how long a stuck connection holds a slot.
 - **Writes** go to the leader and are serialized by the database (raft commit):
   keep `MaxWritePoolSize` small (default 1) — more write connections do not
-  make rqlite commit faster.
+  make commits faster.
 - If reads matter, ask for **read replicas** (multi-node instance): the SDK
   discovers them from `/db/api/status` automatically and round-robins reads.
   Single-node read throughput caps around ~1.4k ops/s.

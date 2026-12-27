@@ -13,7 +13,7 @@
 | Term | Meaning |
 |------|---------|
 | **SureSQL** | The product: managed SQL databases (Supabase-like), sold via the SaaS |
-| **engine** | The suresql repo — one containerized DB gateway (RQLite/PostgreSQL) |
+| **engine** | The suresql repo — one containerized DB gateway (SQLite/PostgreSQL) |
 | **cloudNode** | A VPS in *our* fleet that hosts customer instances (managed by suresqlctl; has WireGuard + Caddy + daemon) |
 | **controller** | The suresqlctl instance on the *dashboard VPS* — mesh hub: registry, placement, routing, DNS, audit. Hosts no instances, no Caddy |
 | **instance** | One customer's database product = 1..N *member nodes* of the engine |
@@ -61,7 +61,7 @@ It provides:
 
 | Tier | Project | Role |
 |------|---------|------|
-| Engine | **suresql** | One containerized DB gateway per member node (RQLite/PostgreSQL) |
+| Engine | **suresql** | One containerized DB gateway per member node (SQLite/PostgreSQL) |
 | Controller | **suresqlctl** | Provisions + manages engine instances on the fleet, mesh, DNS |
 | SaaS | **suresql-saas** | Customer dashboard; talks to the controller |
 | **Client SDK** | **gosuresql (this repo)** | What the member's application uses to query their instance |
@@ -97,10 +97,9 @@ Password    = <member's admin_password>
 > **Credential tiers — what the client touches:** the SDK only ever uses the
 > member-facing pair (API key + client ID headers, plus the member's
 > `admin_user`/`admin_password` — credential pair 4 of the instance's model).
-> The engine maps that session to its OWN rqlite connection for the query —
-> rqlite user B (`rqlite_app`), never the internal admin user A
-> (`rqlite_admin`) and never the internal-API credentials — so the client never
-> sees or holds any rqlite/internal credential.
+> The engine maps that session to its OWN database connection for the query —
+> never the internal-API credentials — so the client never sees or holds any
+> internal credential.
 
 ## Connection Model (leader, pool, lifecycle)
 
@@ -115,7 +114,7 @@ Password    = <member's admin_password>
 - **Write pool**: `SURESQL_WRITE_POOL_MAXIMUM` connections (default 1) pinned
   to the leader for write atomicity. AUDIT VERIFIED: the pool is leader-only —
   peers are NEVER scaled into the write pool. A write sent to a replica makes
-  rqlite 301-redirect to the leader, and Go's http.Client rewrites a 301 on
+  the engine redirect (301) to the leader, and Go's http.Client rewrites a 301 on
   POST to GET, failing the write; leader-only pinning prevents that.
 - **Scale**: pools start at `SURESQL_SCALE_UP_BATCH` (default 3) connections
   and scale up under load (`SURESQL_SCALE_UP_THRESHOLD`, default 10 active
